@@ -1,0 +1,3 @@
+timestamp,car_id,engine_temperature_c,battery_voltage_v,engine_rpm,oil_pressure,vibration_level
+2026-11-14 19:25:24,KA01-DEMO-2026,86.4,11.42,2136,22.8,4.37
+2026-11-14 19:25:54,KA01-DEMO-2026,96.7,12.81,2773,32.3,2.65

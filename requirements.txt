@@ -1,0 +1,15 @@
+# Tested with Python 3.14 (see README for VS Code setup)
+streamlit>=1.67.0
+pandas>=3.1.1
+numpy>=2.5.4
+scikit-learn>=1.9.1
+plotly>=7.1.0
+joblib>=1.6.0
+matplotlib>=3.11.2
+
+# Testing (optional but recommended)
+pytest>=9.2.0
+
+# Optional: only needed when a physical ELM327 OBD-II adapter is connected.
+# Install separately with: pip install obd
+# obd>=0.7.0

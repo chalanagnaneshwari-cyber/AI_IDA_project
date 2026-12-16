@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#0f172a" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bodyPearl" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#f1f5f9"/>
+      <stop offset="78%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="bodyHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="glassTint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="45%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="rimMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="headlightGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="60%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Pure White Studio Background -->
+  <rect width="960" height="540" fill="#ffffff"/>
+
+  <!-- Soft Studio Ground Shadow -->
+  <ellipse cx="485" cy="406" rx="375" ry="38" fill="url(#floorShadow)"/>
+  <ellipse cx="485" cy="396" rx="320" ry="16" fill="#0f172a" opacity="0.16"/>
+
+  <!-- Undercarriage / Rocker Panel Shadow -->
+  <path d="M168 358 Q480 374 820 356 L802 372 Q480 382 185 370 Z" fill="#1e293b"/>
+
+  <!-- Main Fastback EV Silhouette -->
+  <path d="M142 325
+           C138 292, 148 258, 174 236
+           L252 218
+           C315 162, 415 142, 520 148
+           C592 152, 650 185, 692 224
+           C756 232, 825 250, 854 275
+           C868 287, 872 315, 862 342
+           C844 356, 804 362, 770 362
+           L748 362
+           A62 62 0 0 0 624 362
+           L332 362
+           A62 62 0 0 0 208 362
+           L164 360
+           C148 356, 143 342, 142 325 Z"
+        fill="url(#bodyPearl)" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Sculpted Side Shoulder Crease & Lower Sill -->
+  <path d="M166 266 C300 250, 520 252, 710 264 C770 268, 820 278, 854 292"
+        fill="none" stroke="#94a3b8" stroke-width="2" opacity="0.65"/>
+  <path d="M326 322 C425 328, 535 328, 624 322"
+        fill="none" stroke="#cbd5e1" stroke-width="3" opacity="0.8"/>
+  <path d="M150 326 L204 330 M750 330 L856 324"
+        stroke="#94a3b8" stroke-width="1.5" opacity="0.6"/>
+
+  <!-- Panoramic All-Glass Roof & Side Daylight Opening -->
+  <path d="M268 220
+           C326 168, 420 152, 514 156
+           C578 160, 634 190, 674 226
+           L584 228
+           L466 226
+           L268 220 Z"
+        fill="url(#glassTint)" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- Glass Reflection Streak -->
+  <path d="M312 204 C368 170, 442 160, 524 166 C565 170, 600 186, 626 206"
+        fill="none" stroke="#ffffff" stroke-width="3" opacity="0.22"/>
+
+  <!-- B-Pillar & C-Pillar Separators -->
+  <path d="M454 158 L448 226" stroke="#0f172a" stroke-width="8"/>
+  <path d="M578 175 L590 227" stroke="#0f172a" stroke-width="6"/>
+
+  <!-- Flush Door Handles -->
+  <rect x="415" y="250" width="28" height="5" rx="2.5" fill="#64748b"/>
+  <rect x="556" y="251" width="28" height="5" rx="2.5" fill="#64748b"/>
+
+  <!-- Aerodynamic Side Mirror -->
+  <path d="M622 224 C638 214, 654 216, 656 228 C652 234, 634 235, 620 232 Z"
+        fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Sleek Front Matrix LED Headlight -->
+  <path d="M774 268 C806 264, 838 270, 850 282 C832 287, 796 286, 768 278 Z"
+        fill="url(#headlightGlow)" stroke="#94a3b8" stroke-width="1.2"/>
+  <path d="M778 275 C804 273, 830 276, 844 281"
+        fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.8"/>
+
+  <!-- Front Bumper Lower Aero Intake -->
+  <path d="M772 332 C805 332, 836 326, 852 318 L845 344 C824 352, 792 354, 766 350 Z"
+        fill="#1e293b"/>
+
+  <!-- Rear LED Taillight Strip -->
+  <path d="M145 256 L176 250 L182 262 L144 268 Z" fill="#dc2626"/>
+  <path d="M147 260 L174 256" stroke="#fca5a5" stroke-width="2"/>
+
+  <!-- Rear Wheel Arch & Wheel -->
+  <circle cx="270" cy="356" r="64" fill="#0f172a"/>
+  <circle cx="270" cy="356" r="56" fill="#1e293b"/>
+  <circle cx="270" cy="356" r="41" fill="url(#rimMetal)" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- Red Performance Brake Caliper -->
+  <path d="M286 332 A30 30 0 0 1 298 358 L286 358 A18 18 0 0 0 278 340 Z" fill="#dc2626"/>
+  <!-- Turbine Aero Spokes Rear -->
+  <g stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" opacity="0.9">
+    <line x1="270" y1="318" x2="270" y2="394"/>
+    <line x1="232" y1="356" x2="308" y2="356"/>
+    <line x1="243" y1="329" x2="297" y2="383"/>
+    <line x1="297" y1="329" x2="243" y2="383"/>
+  </g>
+  <circle cx="270" cy="356" r="10" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Front Wheel Arch & Wheel -->
+  <circle cx="686" cy="356" r="64" fill="#0f172a"/>
+  <circle cx="686" cy="356" r="56" fill="#1e293b"/>
+  <circle cx="686" cy="356" r="41" fill="url(#rimMetal)" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- Red Performance Brake Caliper -->
+  <path d="M658 334 A30 30 0 0 0 650 360 L662 360 A18 18 0 0 1 668 342 Z" fill="#dc2626"/>
+  <!-- Turbine Aero Spokes Front -->
+  <g stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" opacity="0.9">
+    <line x1="686" y1="318" x2="686" y2="394"/>
+    <line x1="648" y1="356" x2="724" y2="356"/>
+    <line x1="659" y1="329" x2="713" y2="383"/>
+    <line x1="713" y1="329" x2="659" y2="383"/>
+  </g>
+  <circle cx="686" cy="356" r="10" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Subtle Hood Reflection Highlight -->
+  <path d="M694 234 C746 240, 800 254, 834 270" fill="none" stroke="url(#bodyHighlight)" stroke-width="4" opacity="0.7"/>
+</svg>

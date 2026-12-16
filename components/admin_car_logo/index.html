@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Car Safety Precaution</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    .admin-car-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 8px 8px;
+      font-family: Manrope, system-ui, sans-serif;
+    }
+    .admin-car-img {
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, .35);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .admin-car-hint {
+      color: #9eb6d0;
+      font: 600 .78rem "DM Mono", ui-monospace, monospace;
+      letter-spacing: .04em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-car-wrap" title="Double-click to open Admin Portal">
+    <img id="car" class="admin-car-img" alt="Car Safety Precaution" />
+    <div class="admin-car-hint">Car Safety Precaution</div>
+  </div>
+
+  <script>
+    const car = document.getElementById("car");
+    let lastValue = 0;
+
+    function send(type, data) {
+      window.parent.postMessage(
+        Object.assign({ isStreamlitMessage: true, type: type }, data || {}),
+        "*"
+      );
+    }
+
+    function setHeight() {
+      send("streamlit:setFrameHeight", { height: document.body.scrollHeight });
+    }
+
+    window.addEventListener("message", function (event) {
+      const data = event.data || {};
+      if (data.type === "streamlit:render") {
+        const args = data.args || {};
+        if (args.image) car.src = args.image;
+        setHeight();
+      }
+    });
+
+    car.addEventListener("dblclick", function () {
+      const value = Date.now();
+      if (value === lastValue) return;
+      lastValue = value;
+      send("streamlit:setComponentValue", { value: value, dataType: "json" });
+    });
+
+    send("streamlit:componentReady", { apiVersion: 1 });
+    setHeight();
+  </script>
+</body>
+</html>
