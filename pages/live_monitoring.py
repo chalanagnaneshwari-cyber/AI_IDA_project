@@ -206,14 +206,35 @@ def render() -> None:
             st.success("Simulation source connected. Readings are synthetic.")
             st.rerun()
     else:
-        port = st.text_input("Serial port (leave empty for auto-detect)", placeholder="COM3 or /dev/ttyUSB0")
+        conn_type = st.radio(
+            "Connection type",
+            ["USB / Bluetooth (serial port)", "Wi‑Fi (ELM327 TCP/IP)"],
+            horizontal=True,
+            key="obd_connection_type",
+        )
+        port = None
+        baudrate = None
+        if conn_type == "USB / Bluetooth (serial port)":
+            port = st.text_input(
+                "Serial / COM port (leave empty for auto-detect)",
+                placeholder="COM3 (Windows) or /dev/ttyUSB0 / /dev/rfcomm0 (Linux)",
+                key="obd_serial_port",
+            ).strip() or None
+            baudrate = st.number_input("Baud rate (optional, 0 = auto)", 0, 1000000, 0, 1000,
+                                       key="obd_baudrate")
+        else:
+            host = st.text_input("Wi‑Fi adapter IP/host", value="192.168.0.10", key="obd_wifi_host").strip()
+            tcp_port = st.number_input("Wi‑Fi adapter port", 1, 65535, 35000, key="obd_wifi_port")
+            port = f"{host}:{int(tcp_port)}" if host else None
+            st.caption("Common ELM327 Wi‑Fi adapters use TCP port 35000 (e.g. 192.168.0.10:35000).")
         connected = source.is_connected()
         status_col, button_col = st.columns([3, 1])
         with status_col:
             st.info(f"**Connection status:** {source.status()}")
         with button_col:
             if st.button("🔌 Connect adapter", disabled=connected):
-                source.port = port or None
+                source.port = port
+                source.baudrate = int(baudrate) if baudrate else None
                 if source.connect():
                     st.success("Connected to a real OBD-II adapter.")
                 else:
@@ -224,6 +245,7 @@ def render() -> None:
                 source.disconnect()
                 st.rerun()
         st.caption(
+            "USB/Bluetooth uses a serial/COM port. Wi‑Fi uses the adapter's IP and TCP port. "
             "Standard OBD-II PIDs do not provide oil pressure or vibration. "
             f"Unavailable fields: {', '.join(source.unsupported_sensors())}. "
             "They stay empty instead of being invented."

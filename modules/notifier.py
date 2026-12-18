@@ -39,20 +39,26 @@ def _message(alert: dict[str, Any], vehicle: str) -> tuple[str, str]:
 def _send_email(settings: dict[str, Any], subject: str, body: str) -> tuple[str, str]:
     host = str(settings.get("smtp_host") or "").strip()
     recipient = str(settings.get("email_to") or "").strip()
-    if not host or not recipient:
-        return "skipped", "SMTP host and recipient are required"
+    user = str(settings.get("smtp_user") or "").strip()
+    password = str(settings.get("smtp_password") or "")
+    missing = []
+    if not host:
+        missing.append("SMTP host")
+    if not recipient:
+        missing.append("recipient (Send to)")
+    if missing:
+        return "skipped", f"{', '.join(missing)} required. Save delivery settings first."
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = str(settings.get("smtp_user") or "car-alerts@localhost")
+    message["From"] = user or "car-alerts@localhost"
     message["To"] = recipient
     message.set_content(body)
     port = int(settings.get("smtp_port") or 587)
     with smtplib.SMTP(host, port, timeout=12) as client:
         if settings.get("smtp_tls"):
             client.starttls(context=ssl.create_default_context())
-        user = str(settings.get("smtp_user") or "").strip()
         if user:
-            client.login(user, str(settings.get("smtp_password") or ""))
+            client.login(user, password)
         client.send_message(message)
     return "sent", recipient
 

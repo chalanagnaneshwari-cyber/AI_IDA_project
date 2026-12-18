@@ -106,7 +106,7 @@ class ObdIiSensorSource(SensorSource):
     }
 
     def __init__(self, port: str | None = None, baudrate: int | None = None) -> None:
-        self.port = port
+        self.port = (port or "").strip() or None
         self.baudrate = baudrate
         self.connection: Any = None
         self.last_error = ""

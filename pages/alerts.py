@@ -107,14 +107,17 @@ def _delivery_settings() -> None:
         )
         st.markdown("**Email (SMTP)**")
         email_enabled = st.checkbox("Send email alerts", value=bool(settings["email_enabled"]))
-        email_to = st.text_input("Send to", value=settings["email_to"] or "")
+        email_to = st.text_input("Send to (recipient email)", value=settings["email_to"] or "",
+                                 placeholder="receiver@example.com")
         smtp_host = st.text_input("SMTP host", value=settings["smtp_host"] or "", placeholder="smtp.gmail.com")
         smtp_port = st.number_input("SMTP port", 1, 65535, int(settings["smtp_port"] or 587))
-        smtp_user = st.text_input("SMTP username", value=settings["smtp_user"] or "")
+        smtp_user = st.text_input("SMTP username (sender email)", value=settings["smtp_user"] or "",
+                                  placeholder="your@gmail.com")
         smtp_password = st.text_input(
             "SMTP password / app password", value=settings["smtp_password"] or "", type="password"
         )
         smtp_tls = st.checkbox("Use STARTTLS", value=bool(settings["smtp_tls"]))
+        st.caption("Gmail: host smtp.gmail.com, port 587, STARTTLS on, username = your Gmail, password = Google App Password. Click Save before testing.")
 
         st.markdown("**Telegram**")
         telegram_enabled = st.checkbox(

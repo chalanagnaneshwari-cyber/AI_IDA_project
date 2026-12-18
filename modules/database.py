@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from typing import Any, Iterable
 
 import pandas as pd
+import streamlit as st
 
 from .config import DB_PATH, DATA_DIR, SIMULATION_MODE, VEHICLE_ID, now_str
 
@@ -726,19 +727,36 @@ def acknowledge_all_alerts() -> int:
 # Accounts and vehicle profiles
 # ---------------------------------------------------------------------------
 
+
 def create_user(name: str, email: str, username: str, password_hash: str) -> int:
-    """Insert a new account. Caller handles duplicate email/username errors."""
+    """Create an account and grant admin only to the configured admin email."""
     init_db()
+
+    configured_admin_email = ""
+    try:
+        configured_admin_email = str(st.secrets.get("ADMIN_EMAIL", "")).strip().lower()
+    except Exception:
+        configured_admin_email = ""
+
+    is_admin = int(
+        bool(configured_admin_email)
+        and email.strip().lower() == configured_admin_email
+    )
+
     with _connect() as connection:
-        first_account = connection.execute(
-            "SELECT 1 FROM users LIMIT 1"
-        ).fetchone() is None
         cursor = connection.execute(
-            "INSERT INTO users (name, email, username, password_hash, is_admin, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            """
+            INSERT INTO users
+            (name, email, username, password_hash, is_admin, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
             (
-                name.strip(), email.strip().lower(), username.strip(), password_hash,
-                1 if first_account else 0, now_str(),
+                name.strip(),
+                email.strip().lower(),
+                username.strip(),
+                password_hash,
+                is_admin,
+                now_str(),
             ),
         )
         return int(cursor.lastrowid)
@@ -952,6 +970,19 @@ def relabel_vehicle(old_number: str, new_number: str) -> int:
 def relabel_demo_vehicle(vehicle_number: str) -> int:
     """Replace the demo tag on existing records with the user's car number."""
     return relabel_vehicle(VEHICLE_ID, vehicle_number)
+
+
+# ---------------------------------------------------------------------------
+# Maintenance, fuel, notifications and trip reports
+# ---------------------------------------------------------------------------
+
+SERVICE_FIELDS = [
+    "service_date", "service_type", "odometer_km", "cost",
+    "next_due_date", "next_due_km", "notes",
+]
+FUEL_FIELDS = [
+    "fill_date", "odometer_km", "litres", "amount", "fuel_type", "station", "notes",
+]
 
 
 # ---------------------------------------------------------------------------
