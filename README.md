@@ -19,7 +19,7 @@ Upgraded Streamlit-based vehicle diagnostic platform (academic prototype). It co
 - **Manual diagnosis**: symptom selection, rule-based analysis, save/download report.
 - **History/exports**: prediction/diagnosis/sensor/session history, CSV exports, JSON report download.
 - **Settings**: profile, profile picture, password change, default vehicle, theme preference, sensor interval, units, alert preferences, privacy/security notes.
-- **Admin portal**: users, vehicles, alerts/readings/predictions/sessions/trips overview, rule list view, CSV exports.
+- **Admin portal**: users, vehicles, alerts/readings/predictions/sessions/trips overview, rule list view, CSV exports. Login history covers all accounts (user and admin), with role/account filters, CSV export, single-entry delete and clear-all (admin only). SMTP host, sender email, app password and STARTTLS are admin-only; normal users only enter their own recipient address on the Alerts page.
 
 ## Project structure
 - `app.py` - Streamlit entry/auth/navigation.

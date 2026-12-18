@@ -255,7 +255,7 @@ def _admin_portal_login() -> None:
             password = st.text_input("Password", type="password")
             submitted = st.form_submit_button("Enter Admin Portal", use_container_width=True, type="primary")
             if submitted:
-                user = auth.authenticate(identifier, password)
+                user = auth.authenticate(identifier, password, source="admin_portal")
                 if user is None:
                     st.error("Invalid credentials.")
                 elif not user.get("is_admin"):

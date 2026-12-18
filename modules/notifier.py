@@ -146,3 +146,22 @@ def test_channel(user_id: int, channel: str) -> dict[str, str]:
         if result["channel"] == channel:
             return result
     return {"channel": channel, "status": "not enabled", "detail": "Enable and configure the channel first."}
+
+
+def test_smtp(recipient: str) -> dict[str, str]:
+    """Test the admin-configured SMTP sender against an explicit recipient."""
+    settings = dict(database.get_app_settings())
+    settings["email_to"] = str(recipient or "").strip()
+    subject, body = _message(
+        {
+            "severity": "CRITICAL", "sensor": "Notification test",
+            "message": "This is a test alert from your vehicle intelligence app.",
+            "value": "n/a", "source_mode": "TEST", "alert_key": "test:email",
+        },
+        "Test Car",
+    )
+    try:
+        status, detail = _send_email(settings, subject, body)
+    except (smtplib.SMTPException, OSError, ValueError) as exc:
+        status, detail = "failed", str(exc)
+    return {"channel": "email", "status": status, "detail": detail}

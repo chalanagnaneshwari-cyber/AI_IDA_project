@@ -229,6 +229,30 @@ CREATE TABLE IF NOT EXISTS notification_log (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 
+-- Small key/value stores for one-time migrations and admin-only settings.
+CREATE TABLE IF NOT EXISTS schema_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+
+-- Successful sign-ins for every account (normal users and administrators).
+CREATE TABLE IF NOT EXISTS login_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    username TEXT NOT NULL,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user',
+    login_at TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'app',
+    status TEXT NOT NULL DEFAULT 'success',
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
+
 -- One saved drive report per user per monitoring session.
 CREATE TABLE IF NOT EXISTS trips (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -255,6 +279,7 @@ CREATE INDEX IF NOT EXISTS idx_fuel_vehicle ON fuel_log(vehicle_id, fill_date);
 CREATE INDEX IF NOT EXISTS idx_trips_user ON trips(user_id, started_at);
 CREATE INDEX IF NOT EXISTS idx_trips_session_user ON trips(session_id, user_id);
 CREATE INDEX IF NOT EXISTS idx_notification_log_user ON notification_log(user_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_login_history_user ON login_history(user_id, login_at);
 """
 
 
@@ -452,6 +477,66 @@ def _migrate_users(connection: sqlite3.Connection) -> None:
             connection.execute("UPDATE users SET is_admin = 1 WHERE id = ?", (first[0],))
 
 
+def _migrate_login_history(connection: sqlite3.Connection) -> None:
+    """Backfill existing last-login timestamps once, then remember it was done."""
+    if connection.execute(
+        "SELECT 1 FROM schema_meta WHERE key = 'login_history_backfilled'"
+    ).fetchone():
+        return
+    _ensure_columns(connection, "users", {"last_login": "TEXT"})
+    connection.execute(
+        """
+        INSERT INTO login_history
+            (user_id, username, email, role, login_at, source, status)
+        SELECT u.id, u.username, u.email,
+               CASE WHEN u.is_admin = 1 THEN 'admin' ELSE 'user' END,
+               u.last_login, 'backfill', 'success'
+        FROM users u
+        WHERE u.last_login IS NOT NULL
+        """
+    )
+    connection.execute(
+        "INSERT INTO schema_meta (key, value) VALUES ('login_history_backfilled', ?)",
+        (now_str(),),
+    )
+
+
+def _migrate_smtp_credentials(connection: sqlite3.Connection) -> None:
+    """Move sender credentials out of user rows into admin-only settings, once."""
+    if connection.execute(
+        "SELECT 1 FROM schema_meta WHERE key = 'smtp_credentials_migrated'"
+    ).fetchone():
+        return
+    row = connection.execute(
+        "SELECT smtp_host, smtp_port, smtp_user, smtp_password, smtp_tls "
+        "FROM notification_settings "
+        "WHERE COALESCE(smtp_host, '') <> '' OR COALESCE(smtp_user, '') <> '' "
+        "   OR COALESCE(smtp_password, '') <> '' "
+        "ORDER BY user_id LIMIT 1"
+    ).fetchone()
+    if row is not None:
+        for key, value in {
+            "smtp_host": row["smtp_host"],
+            "smtp_port": row["smtp_port"],
+            "smtp_user": row["smtp_user"],
+            "smtp_password": row["smtp_password"],
+            "smtp_tls": row["smtp_tls"],
+        }.items():
+            if value not in (None, ""):
+                connection.execute(
+                    "INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)",
+                    (key, str(value)),
+                )
+        connection.execute(
+            "UPDATE notification_settings "
+            "SET smtp_host = '', smtp_user = '', smtp_password = ''"
+        )
+    connection.execute(
+        "INSERT INTO schema_meta (key, value) VALUES ('smtp_credentials_migrated', ?)",
+        (now_str(),),
+    )
+
+
 def init_db() -> None:
     """Create the database and tables if they do not exist yet."""
     with _connect() as connection:
@@ -466,6 +551,8 @@ def init_db() -> None:
             _migrate_trip_schema(connection)
             _migrate_users(connection)
             _migrate_sensor_schema(connection)
+            _migrate_login_history(connection)
+            _migrate_smtp_credentials(connection)
         finally:
             connection.execute("PRAGMA foreign_keys=ON")
 
@@ -796,11 +883,57 @@ def update_password(user_id: int, password_hash: str) -> None:
         )
 
 
-def record_login(user_id: int) -> None:
+def record_login(user_id: int, source: str = "app", status: str = "success") -> None:
+    """Update last_login and append one row to the admin-visible login history."""
+    init_db()
+    timestamp = now_str()
     with _connect() as connection:
         connection.execute(
-            "UPDATE users SET last_login = ? WHERE id = ?", (now_str(), user_id)
+            "UPDATE users SET last_login = ? WHERE id = ?", (timestamp, user_id)
         )
+        row = connection.execute(
+            "SELECT username, email, is_admin FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if row is None:
+            return
+        connection.execute(
+            "INSERT INTO login_history "
+            "(user_id, username, email, role, login_at, source, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                user_id, row["username"], row["email"],
+                "admin" if row["is_admin"] else "user",
+                timestamp, str(source or "app")[:40], str(status or "success")[:40],
+            ),
+        )
+
+
+def get_login_history(limit: int = 500, user_id: int | None = None) -> pd.DataFrame:
+    """List sign-ins newest first, optionally scoped to one account."""
+    init_db()
+    columns = "id, user_id, username, email, role, login_at, source, status"
+    if user_id is None:
+        return query_df(
+            f"SELECT {columns} FROM login_history ORDER BY id DESC LIMIT ?", (limit,)
+        )
+    return query_df(
+        f"SELECT {columns} FROM login_history WHERE user_id = ? "
+        "ORDER BY id DESC LIMIT ?",
+        (user_id, limit),
+    )
+
+
+def delete_login_entry(entry_id: int) -> None:
+    """Remove one login-history row (admin action)."""
+    with _connect() as connection:
+        connection.execute("DELETE FROM login_history WHERE id = ?", (int(entry_id),))
+
+
+def clear_login_history() -> int:
+    """Remove every login-history row (admin action). Returns the row count."""
+    with _connect() as connection:
+        cursor = connection.execute("DELETE FROM login_history")
+        return int(cursor.rowcount)
 
 
 def update_user_profile(user_id: int, *, name: str, email: str) -> None:
@@ -1066,23 +1199,63 @@ NOTIFICATION_DEFAULTS = {
     "webhook_enabled": 0, "webhook_url": "",
 }
 
+# SMTP sender credentials are admin-only; users own every other field.
+SMTP_SETTING_DEFAULTS = {
+    "smtp_host": "", "smtp_port": 587,
+    "smtp_user": "", "smtp_password": "", "smtp_tls": 1,
+}
+USER_NOTIFICATION_KEYS = {
+    key for key in NOTIFICATION_DEFAULTS if key not in SMTP_SETTING_DEFAULTS
+}
+
+
+def get_app_settings() -> dict[str, Any]:
+    """Return admin-controlled application settings (currently SMTP delivery)."""
+    init_db()
+    settings = dict(SMTP_SETTING_DEFAULTS)
+    with _connect() as connection:
+        for row in connection.execute("SELECT key, value FROM app_settings"):
+            if row["key"] in settings:
+                settings[row["key"]] = row["value"]
+    settings["smtp_port"] = int(settings["smtp_port"] or 587)
+    settings["smtp_tls"] = int(bool(int(settings["smtp_tls"] or 0)))
+    return settings
+
+
+def save_app_settings(values: dict[str, Any]) -> None:
+    """Persist admin-only settings; unknown keys are ignored."""
+    init_db()
+    clean = {key: values.get(key, SMTP_SETTING_DEFAULTS[key])
+             for key in SMTP_SETTING_DEFAULTS}
+    clean["smtp_port"] = int(clean["smtp_port"] or 587)
+    clean["smtp_tls"] = int(bool(clean["smtp_tls"]))
+    with _connect() as connection:
+        connection.executemany(
+            "INSERT INTO app_settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [(key, str(value)) for key, value in clean.items()],
+        )
+
 
 def get_notification_settings(user_id: int) -> dict[str, Any]:
-    init_db()
+    """Merge admin SMTP config with the per-user delivery preferences."""
+    settings = dict(NOTIFICATION_DEFAULTS)
+    settings.update(get_app_settings())
     with _connect() as connection:
         row = connection.execute(
             "SELECT * FROM notification_settings WHERE user_id = ?", (user_id,)
         ).fetchone()
-    settings = dict(NOTIFICATION_DEFAULTS)
     if row is not None:
-        settings.update({key: row[key] for key in NOTIFICATION_DEFAULTS})
+        settings.update({key: row[key] for key in USER_NOTIFICATION_KEYS})
     settings["user_id"] = user_id
     return settings
 
 
 def save_notification_settings(user_id: int, values: dict[str, Any]) -> None:
+    """Save only user-owned fields; SMTP credentials are admin-only."""
     init_db()
-    clean = {key: values.get(key, NOTIFICATION_DEFAULTS[key]) for key in NOTIFICATION_DEFAULTS}
+    clean = {key: values.get(key, NOTIFICATION_DEFAULTS[key])
+             for key in USER_NOTIFICATION_KEYS}
     clean["user_id"] = user_id
     clean["updated_at"] = now_str()
     with _connect() as connection:
@@ -1257,7 +1430,7 @@ def delete_user(user_id: int) -> None:
                 connection.execute(f"DELETE FROM {table} WHERE vehicle_id = ?", (vehicle_id,))
         for table in (
             "vehicles", "trips", "password_resets", "notification_settings",
-            "notification_log",
+            "notification_log", "login_history",
         ):
             connection.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
         connection.execute("DELETE FROM users WHERE id = ?", (user_id,))
@@ -1274,6 +1447,7 @@ def database_stats() -> dict[str, int]:
         "trips": "trips",
         "services": "service_log",
         "fuel_fills": "fuel_log",
+        "logins": "login_history",
     }
     with _connect() as connection:
         return {

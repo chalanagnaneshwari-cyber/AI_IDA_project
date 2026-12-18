@@ -108,12 +108,13 @@ def cmd_auth_register(args):
 
 def cmd_auth_login(args):
     try:
-        user = auth.authenticate(args.get("identifier", ""), args.get("password", ""))
+        user = auth.authenticate(
+            args.get("identifier", ""), args.get("password", ""), source="bridge"
+        )
         if not user:
             return err("Invalid email/username or password.")
         full = database.get_user(int(user["id"]))
         if full:
-            database.record_login(int(full["id"]))
             return ok(_user_payload(full))
         ok(user)
     except Exception as e:

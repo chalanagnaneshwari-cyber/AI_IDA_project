@@ -95,7 +95,8 @@ def _delivery_settings() -> None:
     st.subheader("📨 Deliver alerts to me")
     st.caption(
         "Critical alerts can be sent to email, a Telegram bot, or a JSON webhook "
-        "(use an SMS gateway URL for SMS). Credentials are stored locally in this demo."
+        "(use an SMS gateway URL for SMS). The SMTP server, sender email and app "
+        "password are configured by the administrator in the Admin Portal."
     )
     settings = database.get_notification_settings(user["id"])
     with st.form("notification_settings"):
@@ -109,15 +110,11 @@ def _delivery_settings() -> None:
         email_enabled = st.checkbox("Send email alerts", value=bool(settings["email_enabled"]))
         email_to = st.text_input("Send to (recipient email)", value=settings["email_to"] or "",
                                  placeholder="receiver@example.com")
-        smtp_host = st.text_input("SMTP host", value=settings["smtp_host"] or "", placeholder="smtp.gmail.com")
-        smtp_port = st.number_input("SMTP port", 1, 65535, int(settings["smtp_port"] or 587))
-        smtp_user = st.text_input("SMTP username (sender email)", value=settings["smtp_user"] or "",
-                                  placeholder="your@gmail.com")
-        smtp_password = st.text_input(
-            "SMTP password / app password", value=settings["smtp_password"] or "", type="password"
+        st.caption(
+            "SMTP server, sender email and app password are managed by the administrator "
+            "in the Admin Portal. Only your recipient address is stored here. "
+            "Click Save before testing."
         )
-        smtp_tls = st.checkbox("Use STARTTLS", value=bool(settings["smtp_tls"]))
-        st.caption("Gmail: host smtp.gmail.com, port 587, STARTTLS on, username = your Gmail, password = Google App Password. Click Save before testing.")
 
         st.markdown("**Telegram**")
         telegram_enabled = st.checkbox(
@@ -138,9 +135,6 @@ def _delivery_settings() -> None:
             database.save_notification_settings(user["id"], {
                 "min_severity": severity,
                 "email_enabled": int(email_enabled), "email_to": email_to.strip(),
-                "smtp_host": smtp_host.strip(), "smtp_port": int(smtp_port),
-                "smtp_user": smtp_user.strip(), "smtp_password": smtp_password,
-                "smtp_tls": int(smtp_tls),
                 "telegram_enabled": int(telegram_enabled),
                 "telegram_token": telegram_token.strip(),
                 "telegram_chat_id": telegram_chat_id.strip(),

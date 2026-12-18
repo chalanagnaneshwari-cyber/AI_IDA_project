@@ -96,7 +96,8 @@ def register(name: str, email: str, password: str, confirm: str = "") -> dict[st
     }
 
 
-def authenticate(identifier: str, password: str) -> dict[str, Any] | None:
+def authenticate(identifier: str, password: str,
+                 source: str = "app") -> dict[str, Any] | None:
     """Sign in with either the registered email id or username."""
     identifier = str(identifier or "").strip()
     if not identifier or not password:
@@ -104,7 +105,7 @@ def authenticate(identifier: str, password: str) -> dict[str, Any] | None:
     row = database.get_user_by_email(identifier) or database.get_user_by_username(identifier)
     if row is None or not verify_password(str(password), row["password_hash"]):
         return None
-    database.record_login(row["id"])
+    database.record_login(row["id"], source=source)
     return {
         "id": row["id"], "name": row["name"], "email": row["email"],
         "username": row["username"], "is_admin": bool(row["is_admin"]),
